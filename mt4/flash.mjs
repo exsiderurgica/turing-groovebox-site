@@ -6,8 +6,8 @@ import {Updater,OUR_LOADER,FM1_PORT} from '../fm1-test-a03/fm1ota.js';
 import {inspectFwsc,compatibleDevice} from '../mt4-flasher/fwsc-check.mjs';
 
 const $=id=>document.getElementById(id);
-const SHA='618707c0918f33ce1551e5c3fa3447157053ada9c44ccd75d28be9960545d0fb';
-const NAME='EXS_MT4_P7721_V1_GOLD.fwsc';
+const SHA='a2c24d6fb9713aa41fee8aa788620c966f55fda9986c5ad626136e0fb4cf3e53';
+const NAME='EXS_MT4_P7722_V1_GOLD.fwsc';
 const FW_URL=new URL('./'+NAME,import.meta.url).href;
 const i=(en,it)=>document.documentElement.lang==='it'?it:en;
 let loaded=null,access=null,identity=null,busy=false,wake=null;
@@ -34,7 +34,7 @@ async function getGold(){
   const raw=new Uint8Array(await response.arrayBuffer());
   const meta=inspectFwsc(raw,NAME);
   const hash=await sha256hex(raw);
-  if(meta.product!=='FM-1_921'||raw.length!==610201||hash!==SHA)
+  if(meta.product!=='FM-1_922'||raw.length!==610201||hash!==SHA)
     throw new Error(i('GOLD firmware hash, size or model mismatch. Nothing will be flashed.','Hash, dimensione o modello GOLD non corrispondenti. Flash bloccato.'));
   loaded={raw,meta,hash};
   log('GOLD verified / '+raw.length+' bytes / '+hash);
@@ -46,7 +46,7 @@ async function loadGold(){
   try{
     status('fileStatus','Downloading and verifying GOLD…','Scarico e verifico GOLD…','warn');
     await getGold();
-    status('fileStatus','V1.0 / P7721 GOLD verified / SHA-256 OK','V1.0 / P7721 GOLD verificata / SHA-256 OK','ok');
+    status('fileStatus','V1.0 / P7722 GOLD verified / SHA-256 OK','V1.0 / P7722 GOLD verificata / SHA-256 OK','ok');
   }catch(e){status('fileStatus',e.message,e.message,'err');log('GOLD: '+e.message)}
   finally{busy=false;controls()}
 }
@@ -116,15 +116,15 @@ $('flashBtn').addEventListener('click',async()=>{
   if(busy||!loaded||!identity||!compatibleDevice(identity,loaded.meta)||
      !$('ack1').checked||!$('ack2').checked)return;
   const message=i(
-    'FLASH EXS/MT4 V1.0 / P7721 GOLD\nSHA-256: '+SHA.slice(0,16)+'…\n\nA backup is ready. Keep power and USB connected throughout the update. Continue?',
-    'INSTALLA EXS/MT4 V1.0 / P7721 GOLD\nSHA-256: '+SHA.slice(0,16)+'…\n\nBackup disponibile. Mantieni alimentazione e USB collegate. Continuare?'
+    'FLASH EXS/MT4 V1.0 / P7722 GOLD\nSHA-256: '+SHA.slice(0,16)+'…\n\nA backup is ready. Keep power and USB connected throughout the update. Continue?',
+    'INSTALLA EXS/MT4 V1.0 / P7722 GOLD\nSHA-256: '+SHA.slice(0,16)+'…\n\nBackup disponibile. Mantieni alimentazione e USB collegate. Continuare?'
   );
   if(!window.confirm(message))return;
   busy=true;controls();bar(2);
   try{
     try{wake=await navigator.wakeLock?.request('screen')}catch(e){log('WakeLock: '+e.message)}
     const meta=inspectFwsc(loaded.raw,NAME);
-    if(meta.product!=='FM-1_921'||await sha256hex(loaded.raw)!==SHA)
+    if(meta.product!=='FM-1_922'||await sha256hex(loaded.raw)!==SHA)
       throw Error(i('GOLD failed final integrity check.','GOLD non supera la verifica finale.'));
     const m=await midi(),updater=new Updater(m,log),current=await updater.find();
     if(!current)throw Error(i('OTA identity no longer available.','Identità OTA non più disponibile.'));

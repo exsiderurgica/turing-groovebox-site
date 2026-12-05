@@ -18,8 +18,9 @@ jobs:
       - name: Verify unchanged GOLD binary and matching pages
         run: |
           set -euo pipefail
+          echo "a2c24d6fb9713aa41fee8aa788620c966f55fda9986c5ad626136e0fb4cf3e53  mt4/EXS_MT4_P7722_V1_GOLD.fwsc" | sha256sum -c -
           echo "618707c0918f33ce1551e5c3fa3447157053ada9c44ccd75d28be9960545d0fb  mt4/EXS_MT4_P7721_V1_GOLD.fwsc" | sha256sum -c -
-          test "$(wc -c < mt4/EXS_MT4_P7721_V1_GOLD.fwsc)" = 610201
+          test "$(wc -c < mt4/EXS_MT4_P7722_V1_GOLD.fwsc)" = 610201
           node --test mt4-flasher/fwsc-check.test.mjs
           node --check mt4/flash.mjs
           node --check mt4/site.mjs
@@ -29,9 +30,9 @@ jobs:
           import json, pathlib
           p=pathlib.Path
           release=json.loads(p('mt4/release.json').read_text())
-          assert release['product']=='FM-1_921'
-          assert release['sha256']=='618707c0918f33ce1551e5c3fa3447157053ada9c44ccd75d28be9960545d0fb'
-          assert release['firmware_url']=='../mt4/EXS_MT4_P7721_V1_GOLD.fwsc'
+          assert release['product']=='FM-1_922'
+          assert release['sha256']=='a2c24d6fb9713aa41fee8aa788620c966f55fda9986c5ad626136e0fb4cf3e53'
+          assert release['firmware_url']=='../mt4/EXS_MT4_P7722_V1_GOLD.fwsc'
           for name in ['mt4-flasher/release.json','mt6/release.json','mt6-flasher/release.json']:
               assert json.loads(p(name).read_text())==release
           home=p('mt4/index.html').read_text()
