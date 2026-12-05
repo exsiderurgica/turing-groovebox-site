@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "flash_enabled": true,
+  "ota_enabled": true,
+  "release": "EXS/MT4 V1.0 GOLD (P7721 / R09)",
+  "version": "1.0",
+  "revision": "R09",
+  "product": "FM-1_921",
+  "size": 610201,
+  "sha256": "618707c0918f33ce1551e5c3fa3447157053ada9c44ccd75d28be9960545d0fb",
+  "firmware_url": "../mt4/EXS_MT4_P7721_V1_GOLD.fwsc",
+  "notes": "Four identical complete Macro voices, 20 algorithms per voice (12 Plaits and 8 909/PCM drum engines), four Turing Machines, four 1–16 step sequencers, eight LFOs, four MS-20-style filters and ADSRs, stereo BUS, Clouds Reverb and Mutable Delay. Ambient, Techno and HardGroove modes, hybrid 2+2, TRS MIDI IN and USB MIDI IN/OUT. Extra Algo and FX enabled at startup. Live CPU meter, MIDI monitor, last-patch saving and natural FX tails after STOP. Bluetooth disabled. Owner-designated GOLD; native build and software tests passed.",
+  "notes_it": "Quattro Macro complete e identiche, 20 algoritmi per voce (12 Plaits e 8 motori ritmici 909/PCM), quattro Turing, quattro sequencer da 1–16 step, otto LFO, quattro filtri stile MS-20 e ADSR, BUS stereo, riverbero Clouds e delay Mutable. Modalità Ambient, Techno e HardGroove, ibrida 2+2, MIDI TRS IN e USB MIDI IN/OUT. Extra Algo ed FX attivi all’avvio. CPU meter dinamico, monitor MIDI, salvataggio ultima patch e code naturali degli effetti dopo STOP. Bluetooth disabilitato. GOLD designata dall’autore; compilazione nativa e test software superati.",
+  "designation": "Owner-designated V1 GOLD on 2026-12-05; exact R09 binary",
+  "source_ref": "stable/mt4-p7721-gold",
+  "source_recipe": "711b32f7305b45f6aa9e92fdc846a0ff4d84a102",
+  "ci_url": "https://github.com/exsiderurgica/EXS-MT4/actions/runs/47558439945",
+  "fallback_url": "../mt6/EXS_MT6_P7713_GOLD.fwsc",
+  "hardware_validation_reported": true,
+  "hardware_validation_scope": "Owner reports MIDI working on R07 and reverb tails on R08; explicitly approves R09 GOLD. Full hardware stress-test matrix not published.",
+  "bluetooth_enabled": false,
+  "published": "2026-12-05"
+}

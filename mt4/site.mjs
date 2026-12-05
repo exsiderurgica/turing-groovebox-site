@@ -7,11 +7,11 @@ function setLang(lang){
     el.textContent=el.dataset[lang];
   });
   for(const [key,button] of Object.entries(buttons)) if(button) button.setAttribute('aria-pressed',String(key===lang));
-  try{localStorage.setItem('exs-mt4-language',lang)}catch(_){}
-  window.dispatchEvent(new CustomEvent('mt4-language-change',{detail:{lang}}));
+  try{localStorage.setItem('exs-mt6-language',lang)}catch(_){}
+  window.dispatchEvent(new CustomEvent('mt6-language-change',{detail:{lang}}));
 }
 let lang='en';
-try{lang=localStorage.getItem('exs-mt4-language')||'en'}catch(_){}
+try{lang=localStorage.getItem('exs-mt6-language')||'en'}catch(_){}
 setLang(lang);
 for(const [key,button] of Object.entries(buttons))if(button)button.addEventListener('click',()=>setLang(key));
 const modal=document.getElementById('donationModal');
@@ -20,11 +20,11 @@ const show=()=>{modal.classList.add('open');modal.setAttribute('aria-hidden','fa
 document.getElementById('downloadBtn')?.addEventListener('click',show);
 document.getElementById('cancelDownload')?.addEventListener('click',close);
 document.getElementById('freeDownload')?.addEventListener('click',()=>{
-  close();window.dispatchEvent(new CustomEvent('mt4-download-approved'));
+  close();window.dispatchEvent(new CustomEvent('mt6-download-approved'));
 });
 document.getElementById('donateDownload')?.addEventListener('click',()=>{
   window.open('https://paypal.me/Exsiderurgica','_blank','noopener,noreferrer');
-  close();window.dispatchEvent(new CustomEvent('mt4-download-approved'));
+  close();window.dispatchEvent(new CustomEvent('mt6-download-approved'));
 });
 modal?.addEventListener('click',e=>{if(e.target===modal)close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});

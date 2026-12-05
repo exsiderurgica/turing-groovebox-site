@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// EXS MT4 integrated GOLD flasher: verified firmware only, OTA fail-closed.
+// EXS/MT4 integrated GOLD flasher: verified firmware only, OTA fail-closed.
 // The transport reuses the original Felucca/SLOOP-derived WebMIDI engine.
 import {logicalImage,sha256hex} from '../fm1-test-a03/fm1pkg.js';
 import {Updater,OUR_LOADER,FM1_PORT} from '../fm1-test-a03/fm1ota.js';
 import {inspectFwsc,compatibleDevice} from '../mt4-flasher/fwsc-check.mjs';
 
 const $=id=>document.getElementById(id);
-const SHA='11a1229711bb6573fce3b46e5a298d548a9e67b4376350ccde577c5852e0939d';
-const NAME='EXS_MT4_v030_P7697_RUNTIME_AUDIT_GOLD.fwsc';
+const SHA='618707c0918f33ce1551e5c3fa3447157053ada9c44ccd75d28be9960545d0fb';
+const NAME='EXS_MT4_P7721_V1_GOLD.fwsc';
 const FW_URL=new URL('./'+NAME,import.meta.url).href;
 const i=(en,it)=>document.documentElement.lang==='it'?it:en;
 let loaded=null,access=null,identity=null,busy=false,wake=null;
@@ -34,7 +34,7 @@ async function getGold(){
   const raw=new Uint8Array(await response.arrayBuffer());
   const meta=inspectFwsc(raw,NAME);
   const hash=await sha256hex(raw);
-  if(meta.product!=='FM-1_997'||raw.length!==610201||hash!==SHA)
+  if(meta.product!=='FM-1_921'||raw.length!==610201||hash!==SHA)
     throw new Error(i('GOLD firmware hash, size or model mismatch. Nothing will be flashed.','Hash, dimensione o modello GOLD non corrispondenti. Flash bloccato.'));
   loaded={raw,meta,hash};
   log('GOLD verified / '+raw.length+' bytes / '+hash);
@@ -46,12 +46,12 @@ async function loadGold(){
   try{
     status('fileStatus','Downloading and verifying GOLD…','Scarico e verifico GOLD…','warn');
     await getGold();
-    status('fileStatus','P7.6.9.7 GOLD verified / SHA-256 OK','P7.6.9.7 GOLD verificata / SHA-256 OK','ok');
+    status('fileStatus','V1.0 / P7721 GOLD verified / SHA-256 OK','V1.0 / P7721 GOLD verificata / SHA-256 OK','ok');
   }catch(e){status('fileStatus',e.message,e.message,'err');log('GOLD: '+e.message)}
   finally{busy=false;controls()}
 }
 $('prepareBtn').addEventListener('click',loadGold);
-window.addEventListener('mt4-download-approved',async()=>{
+window.addEventListener('mt6-download-approved',async()=>{
   if(busy)return;
   busy=true;controls();
   try{
@@ -60,7 +60,7 @@ window.addEventListener('mt4-download-approved',async()=>{
     const blob=new Blob([gold.raw],{type:'application/octet-stream'});
     const link=document.createElement('a'),obj=URL.createObjectURL(blob);
     link.href=obj;link.download=NAME;document.body.append(link);link.click();link.remove();
-    window.dispatchEvent(new CustomEvent('mt4-gold-download-started'));
+    window.dispatchEvent(new CustomEvent('mt6-gold-download-started'));
 
     setTimeout(()=>URL.revokeObjectURL(obj),60000);
     status('fileStatus','Verified GOLD download started / ready to flash','Download GOLD verificato avviato / pronto al flash','ok');
@@ -116,15 +116,15 @@ $('flashBtn').addEventListener('click',async()=>{
   if(busy||!loaded||!identity||!compatibleDevice(identity,loaded.meta)||
      !$('ack1').checked||!$('ack2').checked)return;
   const message=i(
-    'FLASH MT4 P7.6.9.7 GOLD\nSHA-256: '+SHA.slice(0,16)+'…\n\nA backup is ready. Keep power and USB connected throughout the update. Continue?',
-    'INSTALLA MT4 P7.6.9.7 GOLD\nSHA-256: '+SHA.slice(0,16)+'…\n\nBackup disponibile. Mantieni alimentazione e USB collegate. Continuare?'
+    'FLASH EXS/MT4 V1.0 / P7721 GOLD\nSHA-256: '+SHA.slice(0,16)+'…\n\nA backup is ready. Keep power and USB connected throughout the update. Continue?',
+    'INSTALLA EXS/MT4 V1.0 / P7721 GOLD\nSHA-256: '+SHA.slice(0,16)+'…\n\nBackup disponibile. Mantieni alimentazione e USB collegate. Continuare?'
   );
   if(!window.confirm(message))return;
   busy=true;controls();bar(2);
   try{
     try{wake=await navigator.wakeLock?.request('screen')}catch(e){log('WakeLock: '+e.message)}
     const meta=inspectFwsc(loaded.raw,NAME);
-    if(meta.product!=='FM-1_997'||await sha256hex(loaded.raw)!==SHA)
+    if(meta.product!=='FM-1_921'||await sha256hex(loaded.raw)!==SHA)
       throw Error(i('GOLD failed final integrity check.','GOLD non supera la verifica finale.'));
     const m=await midi(),updater=new Updater(m,log),current=await updater.find();
     if(!current)throw Error(i('OTA identity no longer available.','Identità OTA non più disponibile.'));
@@ -150,7 +150,7 @@ $('flashBtn').addEventListener('click',async()=>{
     wake=null;busy=false;controls();
   }
 });
-window.addEventListener('mt4-language-change',()=>{
+window.addEventListener('mt6-language-change',()=>{
   // Do not erase technical error/status messages when changing language.
   controls();
 });
