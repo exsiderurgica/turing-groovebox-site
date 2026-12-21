@@ -18,13 +18,13 @@ La pagina permette di selezionare dal telefono un qualunque `.fwsc` EXS MT4 atte
 
 ## Verifiche locali del flasher
 
-- Estensione `.fwsc`, lunghezza 300KB–4MB, identificatore `FM-1_9xx`, loader Felucca presente, immagine logica coerente.
+- Estensione `.fwsc`, lunghezza 300KB–4MB, identificatore `FM-1_9xx` o Native esteso, loader Felucca presente, immagine logica coerente.
 - Impronta SHA-256 **calcolata nel browser sul file selezionato**, ricontrollata prima dell'OTA. Non è una firma crittografica, quindi **non certifica l'origine** del file.
 - Porta MIDI con identità rispondente, modello compatibile e loader OTA noto; niente fallback cieco a Felucca senza handshake.
 - L'upload del file al server non avviene: selezione e trasporto SysEx operano localmente.
 - Conferma esplicita prima di scrivere e nessuna scrittura se il device cambia identità.
 - Il trasporto Felucca/SLOOP richiede che il firmware attualmente avviato supporti OTA: la sola enumerazione USB MIDI non basta.
-- `fm1-test-a03/fm1ota.js` è il livello di trasporto riutilizzato, GPL-3.0-only, crediti Felucca e SLOOP conservati.
+- `mt4-flasher/ota-native.mjs` adatta il trasporto GPL-3.0-only da `fm1-test-a03/fm1ota.js` (crediti Felucca e SLOOP conservati) senza modificare gli altri flasher.
 
 ## Test automatici e limitazioni
 
@@ -34,3 +34,10 @@ La pagina permette di selezionare dal telefono un qualunque `.fwsc` EXS MT4 atte
 - Per evitare aggiornamenti inutili, **nessun firmware `.fwsc` viene pubblicato automaticamente nel sito**. Il flasher accetta il file locale distribuito nella conversazione o tramite canali verificati.
 
 I vecchi percorsi `mt4-flasher-v030-p5*` sono storici e potrebbero rifiutare nuove build con SHA diverso; non usarli per le prossime P5.x. Questo percorso `mt4-flasher/` deve restare quello canonico.
+
+### Compatibilità Native MT4 A08
+
+- Accetta il prodotto esteso FM-1_99100 senza sostituire i firmware legacy.
+- Il trasporto locale ota-native.mjs interroga l’identità completa e legge il JEDEC, senza scrivere durante la verifica. Su Native non abilita la scrittura se il chip non è noto (856014/B36014).
+- Controlla il modello, l’identità esatta al rientro e un loader Felucca noto; nessun fallback cieco.
+- I test software non confermano ancora la scrittura fisica o il ripristino R19.

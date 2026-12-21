@@ -4,8 +4,8 @@
 // OTA remains fail-closed on device identity / model / foreign loader mismatch.
 // Uses TTG A0.3 transport, derived from Felucca / SLOOP (GPL-3.0-only).
 import {logicalImage,sha256hex} from '../fm1-test-a03/fm1pkg.js';
-import {Updater,OUR_LOADER,FM1_PORT} from '../fm1-test-a03/fm1ota.js';
-import {inspectFwsc,compatibleDevice} from './fwsc-check.mjs';
+import {Updater,OUR_LOADER,FM1_PORT} from './ota-native.mjs';
+import {inspectFwsc,compatibleDevice,flashGate,flashDescription} from './fwsc-check.mjs';
 
 const $=id=>document.getElementById(id);
 let selected=null, busy=false, midiAccess=null, probeIdentity=null, wake=null;
@@ -24,7 +24,7 @@ function updateButtons(){
   $('firmware').disabled=busy;
   $('ack1').disabled=busy||!selected;
   $('ack2').disabled=busy||!selected;
-  const compatible=selected && compatibleDevice(probeIdentity,selected.meta);
+  const compatible=selected && !flashGate(probeIdentity,selected.meta);
   $('flashBtn').disabled=busy||!selected||!compatible||
     !$('ack1').checked||!$('ack2').checked;
 }
@@ -61,8 +61,8 @@ async function inspectLocal(file){
       '\n\nSHA-256 = impronta del file, NON prova di autenticità.\n' +
       'Nessun confronto con una vecchia versione: P5.8 e successive consentite.';
     log('Selected '+file.name+' product '+meta.product+' SHA-256 '+hash);
-    if(probeIdentity && !compatibleDevice(probeIdentity,meta))
-      status('probeStatus','Dispositivo collegato NON compatibile col firmware selezionato. Flash bloccato.','err');
+    if(probeIdentity && flashGate(probeIdentity,meta))
+      status('probeStatus','Identità: '+probeIdentity.text+' · Flash: '+flashDescription(probeIdentity)+' · '+flashGate(probeIdentity,meta),'err');
   }catch(e){
     $('manifestData').textContent='';
     status('fileStatus','FILE RIFIUTATO: '+e.message,'err');
@@ -96,9 +96,10 @@ $('probeBtn').addEventListener('click',async()=>{
     probeIdentity=dev.id;dev.link.close();
     if(selected && !compatibleDevice(probeIdentity,selected.meta))
       throw new Error('Firmware '+selected.meta.product+' incompatibile con '+probeIdentity.text);
+    const gate=selected?flashGate(probeIdentity,selected.meta):'';
     status('probeStatus','Identità OTA verificata: '+probeIdentity.text+
-      (isOta(probeIdentity)?' (modalità recupero)':''),'ok');
-    log('Handshake OK '+probeIdentity.text);
+      (isOta(probeIdentity)?' (modalità recupero)':'')+' · Flash: '+flashDescription(probeIdentity)+(gate?' · '+gate:''),gate?'err':'ok');
+    log('Handshake OK '+probeIdentity.text+' · Flash: '+flashDescription(probeIdentity));
   }catch(e){
     probeIdentity=null;
     status('probeStatus','FLASH BLOCCATO: '+e.message,'err');
@@ -124,7 +125,7 @@ function stage(name,detail){
   log(name+(detail===undefined?'':' '+detail));
 }
 $('flashBtn').addEventListener('click',async()=>{
-  if(!selected||busy||!probeIdentity||!compatibleDevice(probeIdentity,selected.meta)||
+  if(!selected||busy||!probeIdentity||flashGate(probeIdentity,selected.meta)||
     !$('ack1').checked||!$('ack2').checked)return;
   const item=selected;
   const suffix=item.hash.slice(0,12);
@@ -139,8 +140,8 @@ $('flashBtn').addEventListener('click',async()=>{
     const access=await getMidi(),updater=new Updater(access,log);
     const current=await updater.find();
     if(!current)throw new Error('Identità OTA non più disponibile; nessuna scrittura.');
-    const same=current.id.text===probeIdentity.text;
-    const compatible=compatibleDevice(current.id,item.meta);
+    const same=current.id.text===probeIdentity.text && (current.id.flash||0)===(probeIdentity.flash||0);
+    const compatible=!flashGate(current.id,item.meta);
     const booting=isOta(current.id);
     const safeBoot=!booting||OUR_LOADER(current.id);
     current.link.close();
@@ -148,10 +149,10 @@ $('flashBtn').addEventListener('click',async()=>{
       throw new Error('L’identità del dispositivo è cambiata, incompatibile o sconosciuta. Nessuna scrittura.');
     const image=logicalImage(item.raw);
     if(booting){
-      const ok=await updater.resume(image,stage,{product:item.meta.product});
+      const ok=await updater.resume(image,stage,{product:item.meta.product,expectedIdentity:probeIdentity.text,expectedFlash:probeIdentity.flash||0});
       if(!ok)throw new Error('Ripresa OTA non completata.');
     }else{
-      await updater.install(image,item.meta.product,stage,{allowUnverifiedFelucca:false});
+      await updater.install(image,item.meta.product,stage,{allowUnverifiedFelucca:false,expectedIdentity:probeIdentity.text,expectedFlash:probeIdentity.flash||0});
     }
   }catch(e){
     status('flashStatus','INSTALLAZIONE NON CONFERMATA: '+e.message+
@@ -162,7 +163,7 @@ $('flashBtn').addEventListener('click',async()=>{
     wake=null;busy=false;updateButtons();
   }
 });
-status('releaseStatus','Flasher universale EXS/MT4: nessun firmware preimpostato o SHA-256 P5.1 fisso.','ok');
+status('releaseStatus','Flasher universale EXS/MT4 · Native A08: controllo JEDEC e identità estesa.','ok');
 if(!window.isSecureContext)
   status('probeStatus','Apri questa pagina HTTPS in Chrome Android.','err');
 updateButtons();

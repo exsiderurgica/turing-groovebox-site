@@ -28,8 +28,10 @@ jobs:
           node --check mt4-flasher/app.mjs
           node --check mt4-flasher/fwsc-check.mjs
           node --check mt4-flasher/fwsc-check.test.mjs
+          node --check mt4-flasher/ota-native.mjs
+          node --check mt4-flasher/ota-native.test.mjs
       - name: Firmware-independent local package checks
-        run: node --experimental-default-type=module --test mt4-flasher/fwsc-check.test.mjs
+        run: node --experimental-default-type=module --test mt4-flasher/fwsc-check.test.mjs mt4-flasher/ota-native.test.mjs
       - name: Assert generic Chrome workflow stays generic
         run: |
           python3 - <<'PY'

@@ -51,3 +51,18 @@ test('site no longer pins P5.1 or release.json',()=>{
   assert.match(app,/inspectFwsc\(item\.raw,item\.name\)/);
   assert.match(app,/allowUnverifiedFelucca:false/);
 });
+
+test('Native extended identity and flash eligibility', async()=>{
+  const {flashGate}=await import('./fwsc-check.mjs');
+  const native=inspectFwsc(packageFor('FM-1_99100'),'a08.fwsc');
+  const r19=inspectFwsc(packageFor('FM-1_932'),'r19.fwsc');
+  assert.equal(native.product,'FM-1_99100');
+  const old={text:'FM-1_932',model:'FM-1',flash:0xB36014};
+  const next={text:'FM-1_99100',model:'FM-1',flash:0x856014};
+  assert.equal(flashGate(old,native),'');
+  assert.equal(flashGate(next,r19),'');
+  assert.match(flashGate({...old,flash:0},native),/JEDEC/);
+  assert.match(flashGate({...old,flash:0x123456},native),/sconosciuto/);
+  assert.equal(flashGate({...old,flash:0},r19),'');
+  assert.throws(()=>inspectFwsc(packageFor('FM-1_9910'),'x.fwsc'),/non FM-1/);
+});
