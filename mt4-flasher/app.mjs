@@ -5,10 +5,26 @@
 // Uses TTG A0.3 transport, derived from Felucca / SLOOP (GPL-3.0-only).
 import {logicalImage,sha256hex} from '../fm1-test-a03/fm1pkg.js';
 import {Updater,OUR_LOADER,FM1_PORT} from './ota-native.mjs';
-import {inspectFwsc,compatibleDevice,flashGate,flashDescription} from './fwsc-check.mjs';
+import {inspectFwsc,compatibleDevice,flashGate,flashDescription,ownerA08Eligible} from './fwsc-check.mjs';
 
 const $=id=>document.getElementById(id);
-let selected=null, busy=false, midiAccess=null, probeIdentity=null, wake=null;
+let selected=null, busy=false, midiAccess=null, probeIdentity=null, probePort=null, wake=null;
+const ownerMode=new URLSearchParams(location.search).get("a08-owner-old")==="1";
+function ownerEligible(id=probeIdentity,item=selected){
+  return !!probePort && ownerA08Eligible(id,item?.meta,item?.hash,ownerMode);
+}
+function ownerEvidence(id=probeIdentity,item=selected){
+  return ownerEligible(id,item)?{enabled:true,confirmed:$('ownerAck').checked,priorJedec:0x856014,hash:item.hash}:null;
+}
+function gate(id,item){
+  return flashGate(id,item.meta,ownerEvidence(id,item));
+}
+function resetOwner(){
+  $('ownerAck').checked=false;
+}
+const portOf=dev=>({input:dev.link.input.id,output:dev.link.output.id});
+const samePort=(a,b)=>a&&b&&a.input===b.input&&a.output===b.output;
+
 function log(message){
   const el=$('log');
   el.textContent+=new Date().toLocaleTimeString()+' '+String(message)+'\n';
@@ -24,7 +40,11 @@ function updateButtons(){
   $('firmware').disabled=busy;
   $('ack1').disabled=busy||!selected;
   $('ack2').disabled=busy||!selected;
-  const compatible=selected && !flashGate(probeIdentity,selected.meta);
+  const eligible=ownerEligible();
+  $('ownerSection').hidden=!eligible;
+  $('ownerAck').disabled=busy||!eligible;
+  if(!eligible)resetOwner();
+  const compatible=selected && !gate(probeIdentity,selected);
   $('flashBtn').disabled=busy||!selected||!compatible||
     !$('ack1').checked||!$('ack2').checked;
 }
@@ -33,7 +53,16 @@ async function getMidi(){
     throw new Error('Serve HTTPS: apri il sito pubblico in Chrome.');
   if(!navigator.requestMIDIAccess)
     throw new Error('WebMIDI non disponibile. Usa Chrome Android aggiornato, non il browser interno delle app.');
-  if(!midiAccess) midiAccess=await navigator.requestMIDIAccess({sysex:true});
+  if(!midiAccess){
+    midiAccess=await navigator.requestMIDIAccess({sysex:true});
+    midiAccess.addEventListener('statechange',()=>{
+      if(!busy && probeIdentity){
+        probeIdentity=null;probePort=null;resetOwner();
+        status('probeStatus','Connessione MIDI cambiata: ripeti la verifica.','warn');
+        updateButtons();
+      }
+    });
+  }
   return midiAccess;
 }
 function describeMidi(access){
@@ -42,7 +71,7 @@ function describeMidi(access){
   return 'INGRESSI: '+(ins.join(', ')||'nessuno')+' · USCITE: '+(outs.join(', ')||'nessuna');
 }
 async function inspectLocal(file){
-  selected=null;
+  selected=null;resetOwner();
   $('ack1').checked=$('ack2').checked=false;
   pct(0);
   updateButtons();
@@ -61,8 +90,10 @@ async function inspectLocal(file){
       '\n\nSHA-256 = impronta del file, NON prova di autenticità.\n' +
       'Nessun confronto con una vecchia versione: P5.8 e successive consentite.';
     log('Selected '+file.name+' product '+meta.product+' SHA-256 '+hash);
-    if(probeIdentity && flashGate(probeIdentity,meta))
-      status('probeStatus','Identità: '+probeIdentity.text+' · Flash: '+flashDescription(probeIdentity)+' · '+flashGate(probeIdentity,meta),'err');
+    if(probeIdentity){
+      const err=gate(probeIdentity,selected);
+      status('probeStatus','Identità: '+probeIdentity.text+' · Flash: '+flashDescription(probeIdentity)+(err?' · '+err:''),err?'warn':'ok');
+    }
   }catch(e){
     $('manifestData').textContent='';
     status('fileStatus','FILE RIFIUTATO: '+e.message,'err');
@@ -75,9 +106,17 @@ $('firmware').addEventListener('change',async()=>{
 });
 $('ack1').addEventListener('change',updateButtons);
 $('ack2').addEventListener('change',updateButtons);
+$('ownerAck').addEventListener('change',()=>{
+  if(probeIdentity&&selected){
+    const err=gate(probeIdentity,selected);
+    status('probeStatus','Identità: '+probeIdentity.text+' · Flash: '+flashDescription(probeIdentity)
+      +(err?' · '+err:' · Verifica hardware precedente 0x856014 confermata manualmente (non letta ora).'),err?'warn':'ok');
+  }
+  updateButtons();
+});
 
 $('probeBtn').addEventListener('click',async()=>{
-  probeIdentity=null;busy=true;updateButtons();
+  probeIdentity=null;probePort=null;resetOwner();busy=true;updateButtons();
   try{
     status('probeStatus','Richiedo MIDI/SysEx in Chrome…','warn');
     const access=await getMidi(),seen=describeMidi(access);log(seen);
@@ -93,15 +132,15 @@ $('probeBtn').addEventListener('click',async()=>{
       const id=dev.id.text;dev.link.close();
       throw new Error('Loader OTA sconosciuto ('+id+'). Nessuna scrittura.');
     }
-    probeIdentity=dev.id;dev.link.close();
+    probeIdentity=dev.id;probePort=portOf(dev);dev.link.close();
     if(selected && !compatibleDevice(probeIdentity,selected.meta))
       throw new Error('Firmware '+selected.meta.product+' incompatibile con '+probeIdentity.text);
-    const gate=selected?flashGate(probeIdentity,selected.meta):'';
+    const error=selected?gate(probeIdentity,selected):'';
     status('probeStatus','Identità OTA verificata: '+probeIdentity.text+
-      (isOta(probeIdentity)?' (modalità recupero)':'')+' · Flash: '+flashDescription(probeIdentity)+(gate?' · '+gate:''),gate?'err':'ok');
+      (isOta(probeIdentity)?' (modalità recupero)':'')+' · Flash: '+flashDescription(probeIdentity)+(error?' · '+error:''),error?'warn':'ok');
     log('Handshake OK '+probeIdentity.text+' · Flash: '+flashDescription(probeIdentity));
   }catch(e){
-    probeIdentity=null;
+    probeIdentity=null;probePort=null;resetOwner();
     status('probeStatus','FLASH BLOCCATO: '+e.message,'err');
     log('Probe failed: '+e.message);
   }finally{busy=false;updateButtons();}
@@ -125,12 +164,13 @@ function stage(name,detail){
   log(name+(detail===undefined?'':' '+detail));
 }
 $('flashBtn').addEventListener('click',async()=>{
-  if(!selected||busy||!probeIdentity||flashGate(probeIdentity,selected.meta)||
+  if(!selected||busy||!probeIdentity||gate(probeIdentity,selected)||
     !$('ack1').checked||!$('ack2').checked)return;
   const item=selected;
+  const manual=ownerEvidence(probeIdentity,item)?.confirmed===true;
   const suffix=item.hash.slice(0,12);
   if(!confirm('INSTALLAZIONE EXS/MT4\n'+item.name+'\n'+item.meta.product+
-    '\nSHA-256: '+suffix+'…\n\nHai un backup e sei certo della provenienza del file? NON scollegare il cavo durante la scrittura. Procedere?'))return;
+    '\nSHA-256: '+suffix+'…'+(manual?'\nJEDEC 856014: confermato da verifica precedente, non letto ora.':'')+'\n\nHai un backup e sei certo della provenienza del file? NON scollegare il cavo durante la scrittura. Procedere?'))return;
   busy=true;updateButtons();pct(1);
   try{
     try{wake=await navigator.wakeLock?.request('screen')}catch(e){log('Wake lock: '+e.message)}
@@ -141,7 +181,7 @@ $('flashBtn').addEventListener('click',async()=>{
     const current=await updater.find();
     if(!current)throw new Error('Identità OTA non più disponibile; nessuna scrittura.');
     const same=current.id.text===probeIdentity.text && (current.id.flash||0)===(probeIdentity.flash||0);
-    const compatible=!flashGate(current.id,item.meta);
+    const compatible=!gate(current.id,item) && (!manual||samePort(probePort,portOf(current)));
     const booting=isOta(current.id);
     const safeBoot=!booting||OUR_LOADER(current.id);
     current.link.close();
@@ -149,10 +189,10 @@ $('flashBtn').addEventListener('click',async()=>{
       throw new Error('L’identità del dispositivo è cambiata, incompatibile o sconosciuta. Nessuna scrittura.');
     const image=logicalImage(item.raw);
     if(booting){
-      const ok=await updater.resume(image,stage,{product:item.meta.product,expectedIdentity:probeIdentity.text,expectedFlash:probeIdentity.flash||0});
+      const ok=await updater.resume(image,stage,{product:item.meta.product,expectedIdentity:probeIdentity.text,expectedFlash:probeIdentity.flash||0,expectedPort:manual?probePort:null});
       if(!ok)throw new Error('Ripresa OTA non completata.');
     }else{
-      await updater.install(image,item.meta.product,stage,{allowUnverifiedFelucca:false,expectedIdentity:probeIdentity.text,expectedFlash:probeIdentity.flash||0});
+      await updater.install(image,item.meta.product,stage,{allowUnverifiedFelucca:false,expectedIdentity:probeIdentity.text,expectedFlash:probeIdentity.flash||0,expectedPort:manual?probePort:null});
     }
   }catch(e){
     status('flashStatus','INSTALLAZIONE NON CONFERMATA: '+e.message+
@@ -160,7 +200,7 @@ $('flashBtn').addEventListener('click',async()=>{
     log('Flash failed '+(e.code||'')+': '+e.message);
   }finally{
     try{await wake?.release()}catch(_){}
-    wake=null;busy=false;updateButtons();
+    wake=null;busy=false;resetOwner();probeIdentity=null;probePort=null;updateButtons();
   }
 });
 status('releaseStatus','Flasher universale EXS/MT4 · Native A08: controllo JEDEC e identità estesa.','ok');

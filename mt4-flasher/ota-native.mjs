@@ -198,6 +198,10 @@ export class Updater {
     if (verified && opts.expectedIdentity && (dev.id.text!==opts.expectedIdentity || (dev.id.flash||0)!==(opts.expectedFlash||0))) {
       dev.link.close(); throw fail("changed","Device identity or flash chip changed; no write.");
     }
+    if (verified && opts.expectedPort &&
+        (dev.link.input.id!==opts.expectedPort.input||dev.link.output.id!==opts.expectedPort.output)){
+      dev.link.close();throw fail("changed","MIDI port changed; no write.");
+    }
     if (verified && dev.id.model !== model) { dev.link.close(); throw fail("model", `the device is ${dev.id.text}, the package is for ${product}`); }
     step("start", verified ? dev.id.text : `${dev.name} · direct OTA`);
     if (!dev.link.send(UPGRADE)) { dev.link.close(); throw fail("send", "Could not send the FM-1 upgrade command", this.seen()); }

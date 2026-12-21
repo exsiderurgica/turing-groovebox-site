@@ -41,3 +41,7 @@ I vecchi percorsi `mt4-flasher-v030-p5*` sono storici e potrebbero rifiutare nuo
 - Il trasporto locale ota-native.mjs interroga l’identità completa e legge il JEDEC, senza scrivere durante la verifica. Su Native non abilita la scrittura se il chip non è noto (856014/B36014).
 - Controlla il modello, l’identità esatta al rientro e un loader Felucca noto; nessun fallback cieco.
 - I test software non confermano ancora la scrittura fisica o il ripristino R19.
+
+### Collaudo supervisionato A08 della vecchia FM1
+
+La modalità esplicita `?a08-owner-old=1` permette di confermare una lettura JEDEC precedente, ma solo per FM-1_931 senza JEDEC trasmesso e per il file A08 esatto FM-1_99100 con hash verificato. L'utente deve confermare la stessa unità fisica con 0x856014, 1 MiB, backup e ripristino. Nessuna conferma generica per altri chip/versioni, nessuna finzione di lettura corrente. La conferma si azzera se cambia il collegamento, il file o si ripete la diagnosi. Non forzare un chip sconosciuto.

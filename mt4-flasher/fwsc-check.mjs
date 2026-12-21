@@ -45,12 +45,22 @@ export function flashDescription(id){
   const flash=id?.flash||0;
   return flash ? `${FLASH_PARTS[flash]||"Sconosciuto"} (0x${flash.toString(16).toUpperCase().padStart(6,"0")})` : "non comunicato dal firmware";
 }
-export function flashGate(identity,candidate){
+// Supervised owner test: only this already verified physical unit, the known
+// legacy handshake and the exact A08 image. Never infer a chip from FM-1_931.
+export const A08_OWNER_SHA="7e303509b046e62e3e43a21c9eccd2196b741ff65e0894f9bb9989be9f6bed36";
+export function ownerA08Eligible(identity,candidate,hash,ownerMode){
+  return ownerMode===true && identity?.model==="FM-1" && identity?.text==="FM-1_931" &&
+    (identity.flash||0)===0 && candidate?.product==="FM-1_99100" &&
+    candidate?.size===616895 && hash===A08_OWNER_SHA;
+}
+export function flashGate(identity,candidate,owner=null){
   if (!compatibleDevice(identity,candidate))return "Identità FM-1 incompatibile.";
   const flash=identity.flash||0;
   if(flash&&!FLASH_PARTS[flash])return "Chip flash sconosciuto. Nessuna scrittura.";
   const native=candidate.product.length>8;
   const currentNative=identity.text?.length>8&&!/^ota-/i.test(identity.text);
-  if((native||currentNative)&&!FLASH_PARTS[flash])return "Per Native serve un JEDEC supportato, verificato sul dispositivo. Nessuna scrittura.";
+  if((native||currentNative)&&!FLASH_PARTS[flash] &&
+    !(owner?.confirmed===true&&owner?.priorJedec===0x856014&&
+       ownerA08Eligible(identity,candidate,owner.hash,owner.enabled)))return "Per Native serve un JEDEC supportato, verificato sul dispositivo. Nessuna scrittura.";
   return "";
 }

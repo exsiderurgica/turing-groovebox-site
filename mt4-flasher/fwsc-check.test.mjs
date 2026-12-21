@@ -66,3 +66,23 @@ test('Native extended identity and flash eligibility', async()=>{
   assert.equal(flashGate({...old,flash:0},r19),'');
   assert.throws(()=>inspectFwsc(packageFor('FM-1_9910'),'x.fwsc'),/non FM-1/);
 });
+
+test('owner legacy exception is explicit and exact A08 / old verified board only',async()=>{
+  const {flashGate,ownerA08Eligible,A08_OWNER_SHA}=await import('./fwsc-check.mjs');
+  const id={model:'FM-1',text:'FM-1_931',flash:0};
+  const cand={model:'FM-1',product:'FM-1_99100',size:616895};
+  const owner={enabled:true,confirmed:true,priorJedec:0x856014,hash:A08_OWNER_SHA};
+  assert.equal(ownerA08Eligible(id,cand,A08_OWNER_SHA,true),true);
+  assert.match(flashGate(id,cand),/JEDEC/);
+  assert.equal(flashGate(id,cand,owner),'');
+  for(const o of [{...owner,confirmed:false},{...owner,enabled:false},
+      {...owner,priorJedec:0xB36014},{...owner,hash:'bad'}]){
+    assert.match(flashGate(id,cand,o),/JEDEC/);
+  }
+  assert.match(flashGate({...id,text:'FM-1_932'},cand,owner),/JEDEC/);
+  assert.match(flashGate({...id,flash:0x000001},cand,owner),/sconosciuto/);
+  assert.match(flashGate({...id,text:'ota-FM-1_900',model:'ota-FM-1'},cand,owner),/JEDEC/);
+  assert.match(flashGate(id,{...cand,product:'FM-1_99200'},owner),/JEDEC/);
+  assert.match(flashGate(id,{...cand,size:616896},owner),/JEDEC/);
+  assert.equal(flashGate({...id,flash:0x856014},cand),'');
+});

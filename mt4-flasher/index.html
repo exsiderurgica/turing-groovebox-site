@@ -38,6 +38,11 @@ h1{font-size:clamp(28px,8vw,42px);letter-spacing:-.045em;line-height:1.05;margin
 </section>
 <section class="card">
  <h2>Installa</h2>
+ <div id="ownerSection" hidden class="status warn">
+ <strong>Collaudo A08 · vecchia FM1</strong>
+ <p class="note">Solo per questo pacchetto A08 e per la FM1 che risponde FM-1_931. Il firmware corrente non comunica il chip: la verifica precedente deve riguardare proprio questa unità fisica. Non collegare un'altra FM1.</p>
+ <label class="check"><input type="checkbox" id="ownerAck" disabled><span>Confermo che è la mia stessa vecchia FM1 già verificata con M-Flasher/UBOOT: JEDEC 0x856014, 1 MiB. Ho il backup delle patch importanti oppure posso perderle; ho il pacchetto R19 di ripristino. So che il collaudo e il rollback non sono ancora validati su hardware.</span></label>
+ </div>
  <label class="check"><input type="checkbox" id="ack1" disabled><span>FM-1 carico, cavo USB-C dati affidabile; non chiuderò Chrome e non scollegherò USB durante l'aggiornamento.</span></label>
  <label class="check"><input type="checkbox" id="ack2" disabled><span>Il file .fwsc proviene da una build EXS/MT4 fidata; so che la verifica dell'impronta SHA-256 non equivale al collaudo su hardware.</span></label>
  <button id="flashBtn" type="button" disabled>INSTALLA FIRMWARE</button>
@@ -51,4 +56,4 @@ h1{font-size:clamp(28px,8vw,42px);letter-spacing:-.045em;line-height:1.05;margin
  <p class="note">Se Chrome non vede la porta dopo il riavvio, ricollega il cavo e ripeti il riconoscimento. Se l'FM-1 finisce nella modalità WL82/JieLi UBOOT, <strong>questa pagina NON può scrivere con quel protocollo</strong>. Mantieni a disposizione il kit di recupero via ThinkPad/Mac.</p>
 </div>
 <p class="footer">WebMIDI/SysEx su HTTPS, analisi .fwsc locale. Trasporto da TTG A0.3 / Felucca / SLOOP, GPL-3.0-only. Non può utilizzare il protocollo UBOOT per riparare un dispositivo non avviabile. <a href="https://github.com/exsiderurgica/turing-groovebox-site/tree/main/mt4-flasher">Sorgenti</a>.</p>
-</main><script type="module" src="./app.mjs?v=universal-p7731"></script></body></html>
+</main><script type="module" src="./app.mjs?v=native-a08-owner-1"></script></body></html>
