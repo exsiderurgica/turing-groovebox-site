@@ -86,3 +86,26 @@ test('owner legacy exception is explicit and exact A08 / old verified board only
   assert.match(flashGate(id,{...cand,size:616896},owner),/JEDEC/);
   assert.equal(flashGate({...id,flash:0x856014},cand),'');
 });
+
+test('browser entry module starts and fails closed before probe, including owner mode',async()=>{
+  for(const owner of [false,true]){
+    const elements=new Map();
+    const get=id=>{
+      if(!elements.has(id))elements.set(id,{textContent:'',className:'',checked:false,disabled:true,hidden:true,addEventListener(){}});
+      return elements.get(id);
+    };
+    globalThis.document={getElementById:get};
+    globalThis.location={search:owner?'?a08-owner-old=1':''};
+    globalThis.window={isSecureContext:true};
+    try {
+      await import('./app.mjs?v=init-smoke-'+owner);
+      assert.match(get('releaseStatus').textContent,owner?/Collaudo A08.*rev. 2/:/Flasher universale.*rev. 2/);
+      assert.equal(get('probeBtn').disabled,false);
+      assert.equal(get('firmware').disabled,false);
+      assert.equal(get('flashBtn').disabled,true);
+      assert.equal(get('ownerSection').hidden,true);
+    } finally {
+      delete globalThis.document;delete globalThis.location;delete globalThis.window;
+    }
+  }
+});

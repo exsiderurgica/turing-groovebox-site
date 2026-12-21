@@ -3,9 +3,9 @@
 // NO pinned version, external release manifest dependency or hardcoded SHA-256.
 // OTA remains fail-closed on device identity / model / foreign loader mismatch.
 // Uses TTG A0.3 transport, derived from Felucca / SLOOP (GPL-3.0-only).
-import {logicalImage,sha256hex} from '../fm1-test-a03/fm1pkg.js';
-import {Updater,OUR_LOADER,FM1_PORT} from './ota-native.mjs';
-import {inspectFwsc,compatibleDevice,flashGate,flashDescription,ownerA08Eligible} from './fwsc-check.mjs';
+import {logicalImage,sha256hex} from '../fm1-test-a03/fm1pkg.js?v=a08-owner-2';
+import {Updater,OUR_LOADER,FM1_PORT} from './ota-native.mjs?v=a08-owner-2';
+import {inspectFwsc,compatibleDevice,flashGate,flashDescription,ownerA08Eligible} from './fwsc-check.mjs?v=a08-owner-2';
 
 const $=id=>document.getElementById(id);
 let selected=null, busy=false, midiAccess=null, probeIdentity=null, probePort=null, wake=null;
@@ -17,7 +17,9 @@ function ownerEvidence(id=probeIdentity,item=selected){
   return ownerEligible(id,item)?{enabled:true,confirmed:$('ownerAck').checked,priorJedec:0x856014,hash:item.hash}:null;
 }
 function gate(id,item){
-  return flashGate(id,item.meta,ownerEvidence(id,item));
+  const evidence=ownerEvidence(id,item);
+  const error=flashGate(id,item.meta,evidence);
+  return error && evidence && !evidence.confirmed ? 'Collaudo A08: conferma la verifica precedente del chip nella sezione 3 – Installa. Nessuna scrittura.' : error;
 }
 function resetOwner(){
   $('ownerAck').checked=false;
@@ -203,7 +205,7 @@ $('flashBtn').addEventListener('click',async()=>{
     wake=null;busy=false;resetOwner();probeIdentity=null;probePort=null;updateButtons();
   }
 });
-status('releaseStatus','Flasher universale EXS/MT4 · Native A08: controllo JEDEC e identità estesa.','ok');
+status('releaseStatus',ownerMode?'Flasher pronto · Collaudo A08 · vecchia FM1 (rev. 2)':'Flasher universale EXS/MT4 · Native A08: controllo JEDEC e identità estesa (rev. 2).','ok');
 if(!window.isSecureContext)
   status('probeStatus','Apri questa pagina HTTPS in Chrome Android.','err');
 updateButtons();

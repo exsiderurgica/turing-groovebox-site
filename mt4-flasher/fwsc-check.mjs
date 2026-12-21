@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // EXS MT4: generic local FWSC preflight, no pinned release/version/hash.
 // Not an authenticity guarantee; users must provide a trusted FM1 MT4 image.
-import {productOf, logicalImage} from '../fm1-test-a03/fm1pkg.js';
+import {productOf, logicalImage} from '../fm1-test-a03/fm1pkg.js?v=a08-owner-2';
 
 const FM1_PRODUCT = /^FM-1_9[0-9]{2}(?:[0-9]{2}|[0-9]{6})?$/;
 const LOADER = new TextEncoder().encode('FELUCCA-LOADER-1');
