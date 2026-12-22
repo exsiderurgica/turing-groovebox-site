@@ -88,18 +88,18 @@ test('owner legacy exception is explicit and exact A08 / old verified board only
 });
 
 test('browser entry module starts and fails closed before probe, including owner mode',async()=>{
-  for(const owner of [false,true]){
+  for(const owner of [null,'a08','a09']){
     const elements=new Map();
     const get=id=>{
       if(!elements.has(id))elements.set(id,{textContent:'',className:'',checked:false,disabled:true,hidden:true,addEventListener(){}});
       return elements.get(id);
     };
     globalThis.document={getElementById:get};
-    globalThis.location={search:owner?'?a08-owner-old=1':''};
+    globalThis.location={search:owner?'?'+owner+'-owner-old=1':''};
     globalThis.window={isSecureContext:true};
     try {
       await import('./app.mjs?v=init-smoke-'+owner);
-      assert.match(get('releaseStatus').textContent,owner?/Collaudo A08.*rev. 2/:/Flasher universale.*rev. 2/);
+      assert.match(get('releaseStatus').textContent,owner?new RegExp('Collaudo '+owner.toUpperCase()+'.*rev. 3'):/Flasher universale.*rev. 3/);
       assert.equal(get('probeBtn').disabled,false);
       assert.equal(get('firmware').disabled,false);
       assert.equal(get('flashBtn').disabled,true);
@@ -108,4 +108,20 @@ test('browser entry module starts and fails closed before probe, including owner
       delete globalThis.document;delete globalThis.location;delete globalThis.window;
     }
   }
+});
+
+test('A09 owner exception requires exact A08 identity, A09 hash, size and prior verified chip',async()=>{
+  const {flashGate,ownerA09Eligible,A09_OWNER_SHA}=await import('./fwsc-check.mjs');
+  const id={model:'FM-1',text:'FM-1_99100',flash:0};
+  const cand={model:'FM-1',product:'FM-1_99400',size:616895};
+  const owner={enabled:true,mode:'a09',confirmed:true,priorJedec:0x856014,hash:A09_OWNER_SHA};
+  assert.equal(ownerA09Eligible(id,cand,A09_OWNER_SHA,true),true);
+  assert.match(flashGate(id,cand),/JEDEC/);
+  assert.equal(flashGate(id,cand,owner),'');
+  for(const o of [{...owner,confirmed:false},{...owner,enabled:false},{...owner,mode:'a08'},{...owner,priorJedec:0xB36014},{...owner,hash:'bad'}])assert.match(flashGate(id,cand,o),/JEDEC/);
+  for(const text of ['FM-1_931','FM-1_932','FM-1_99400'])assert.match(flashGate({...id,text},cand,owner),/JEDEC/);
+  assert.match(flashGate({...id,flash:1},cand,owner),/sconosciuto/);
+  assert.match(flashGate(id,{...cand,product:'FM-1_99300'},owner),/JEDEC/);
+  assert.match(flashGate(id,{...cand,size:616896},owner),/JEDEC/);
+  assert.equal(flashGate({...id,flash:0x856014},cand),'');
 });
