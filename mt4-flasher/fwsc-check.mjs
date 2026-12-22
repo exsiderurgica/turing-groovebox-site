@@ -61,6 +61,13 @@ export function ownerA09Eligible(identity,candidate,hash,ownerMode){
     (identity.flash||0)===0 && candidate?.product==="FM-1_99400" &&
     candidate?.size===616895 && hash===A09_OWNER_SHA;
 }
+// A10: same verified owner board, currently running A09; exact image only.
+export const A10_OWNER_SHA="b2ca54a20f9960130337cbc003ced86f7f40d163d6d7b5978f069a3103403670";
+export function ownerA10Eligible(identity,candidate,hash,ownerMode){
+  return ownerMode===true && identity?.model==="FM-1" && identity?.text==="FM-1_99400" &&
+    (identity.flash||0)===0 && candidate?.product==="FM-1_99500" &&
+    candidate?.size===616895 && hash===A10_OWNER_SHA;
+}
 export function flashGate(identity,candidate,owner=null){
   if (!compatibleDevice(identity,candidate))return "Identità FM-1 incompatibile.";
   const flash=identity.flash||0;
@@ -69,6 +76,6 @@ export function flashGate(identity,candidate,owner=null){
   const currentNative=identity.text?.length>8&&!/^ota-/i.test(identity.text);
   if((native||currentNative)&&!FLASH_PARTS[flash] &&
     !(owner?.confirmed===true&&owner?.priorJedec===0x856014&&
-       (owner.mode==="a09"?ownerA09Eligible(identity,candidate,owner.hash,owner.enabled):ownerA08Eligible(identity,candidate,owner.hash,owner.enabled))))return "Per Native serve un JEDEC supportato, verificato sul dispositivo. Nessuna scrittura.";
+       (owner.mode==="a10"?ownerA10Eligible(identity,candidate,owner.hash,owner.enabled):owner.mode==="a09"?ownerA09Eligible(identity,candidate,owner.hash,owner.enabled):ownerA08Eligible(identity,candidate,owner.hash,owner.enabled))))return "Per Native serve un JEDEC supportato, verificato sul dispositivo. Nessuna scrittura.";
   return "";
 }

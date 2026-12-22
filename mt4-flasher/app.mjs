@@ -3,21 +3,24 @@
 // NO pinned version, external release manifest dependency or hardcoded SHA-256.
 // OTA remains fail-closed on device identity / model / foreign loader mismatch.
 // Uses TTG A0.3 transport, derived from Felucca / SLOOP (GPL-3.0-only).
-import {logicalImage,sha256hex} from '../fm1-test-a03/fm1pkg.js?v=a09-owner-3';
-import {Updater,OUR_LOADER,FM1_PORT} from './ota-native.mjs?v=a09-owner-3';
-import {inspectFwsc,compatibleDevice,flashGate,flashDescription,ownerA08Eligible,ownerA09Eligible} from './fwsc-check.mjs?v=a09-owner-3';
+import {logicalImage,sha256hex} from '../fm1-test-a03/fm1pkg.js?v=a10-owner-4';
+import {Updater,OUR_LOADER,FM1_PORT} from './ota-native.mjs?v=a10-owner-4';
+import {inspectFwsc,compatibleDevice,flashGate,flashDescription,ownerA08Eligible,ownerA09Eligible,ownerA10Eligible} from './fwsc-check.mjs?v=a10-owner-4';
 
 const $=id=>document.getElementById(id);
 let selected=null, busy=false, midiAccess=null, probeIdentity=null, probePort=null, wake=null;
 const params=new URLSearchParams(location.search);
-const ownerMode=params.get("a09-owner-old")==="1"?"a09":params.get("a08-owner-old")==="1"?"a08":null;
-const ownerLabel=ownerMode==="a09"?"A09":"A08";
-if(ownerMode==="a09"){
+const ownerMode=params.get("a10-owner-old")==="1"?"a10":params.get("a09-owner-old")==="1"?"a09":params.get("a08-owner-old")==="1"?"a08":null;
+const ownerLabel=ownerMode==="a10"?"A10":ownerMode==="a09"?"A09":"A08";
+if(ownerMode==="a10"){
+  $('ownerTitle').textContent="Collaudo A10 · vecchia FM1";
+  $('ownerNote').textContent="Solo per il pacchetto A10 verificato (FM-1_99500) e la stessa vecchia FM1 già collaudata con A09, che ora risponde FM-1_99400. Il JEDEC non è letto ora: conferma soltanto la lettura hardware precedente di questa unità. Non collegare un’altra FM1.";
+} else if(ownerMode==="a09"){
   $('ownerTitle').textContent="Collaudo A09 · vecchia FM1";
   $('ownerNote').textContent="Solo per il pacchetto A09 verificato (FM-1_99400) e la stessa vecchia FM1 già collaudata con A08, che ora risponde FM-1_99100. Il JEDEC non è letto ora: conferma soltanto la lettura hardware precedente di questa unità. Non collegare un’altra FM1.";
 }
 function ownerEligible(id=probeIdentity,item=selected){
-  return !!probePort && (ownerMode==="a09"?ownerA09Eligible(id,item?.meta,item?.hash,true):ownerA08Eligible(id,item?.meta,item?.hash,ownerMode==="a08"));
+  return !!probePort && (ownerMode==="a10"?ownerA10Eligible(id,item?.meta,item?.hash,true):ownerMode==="a09"?ownerA09Eligible(id,item?.meta,item?.hash,true):ownerA08Eligible(id,item?.meta,item?.hash,ownerMode==="a08"));
 }
 function ownerEvidence(id=probeIdentity,item=selected){
   return ownerEligible(id,item)?{enabled:true,mode:ownerMode,confirmed:$('ownerAck').checked,priorJedec:0x856014,hash:item.hash}:null;
@@ -211,7 +214,7 @@ $('flashBtn').addEventListener('click',async()=>{
     wake=null;busy=false;resetOwner();probeIdentity=null;probePort=null;updateButtons();
   }
 });
-status('releaseStatus',ownerMode?'Flasher pronto · Collaudo '+ownerLabel+' · vecchia FM1 (rev. 3)':'Flasher universale EXS/MT4 · Native A09: controllo JEDEC e identità estesa (rev. 3).','ok');
+status('releaseStatus',ownerMode?'Flasher pronto · Collaudo '+ownerLabel+' · vecchia FM1 (rev. 4)':'Flasher universale EXS/MT4 · Native A10: controllo JEDEC e identità estesa (rev. 4).','ok');
 if(!window.isSecureContext)
   status('probeStatus','Apri questa pagina HTTPS in Chrome Android.','err');
 updateButtons();
