@@ -3,16 +3,36 @@
 // NO pinned version, external release manifest dependency or hardcoded SHA-256.
 // OTA remains fail-closed on device identity / model / foreign loader mismatch.
 // Uses TTG A0.3 transport, derived from Felucca / SLOOP (GPL-3.0-only).
-import {logicalImage,sha256hex} from '../fm1-test-a03/fm1pkg.js?v=a10-owner-4';
-import {Updater,OUR_LOADER,FM1_PORT} from './ota-native.mjs?v=a10-owner-4';
-import {inspectFwsc,compatibleDevice,flashGate,flashDescription,ownerA08Eligible,ownerA09Eligible,ownerA10Eligible} from './fwsc-check.mjs?v=a10-owner-4';
+import {logicalImage,sha256hex} from '../fm1-test-a03/fm1pkg.js?v=native-5';
+import {Updater,OUR_LOADER,FM1_PORT} from './ota-native.mjs?v=native-5';
+import {inspectFwsc,compatibleDevice,flashGate,flashDescription,ownerA08Eligible,ownerA09Eligible,ownerA10Eligible,ownerNativeEligible} from './fwsc-check.mjs?v=native-5';
 
 const $=id=>document.getElementById(id);
 let selected=null, busy=false, midiAccess=null, probeIdentity=null, probePort=null, wake=null;
 const params=new URLSearchParams(location.search);
-const ownerMode=params.get("a10-owner-old")==="1"?"a10":params.get("a09-owner-old")==="1"?"a09":params.get("a08-owner-old")==="1"?"a08":null;
-const ownerLabel=ownerMode==="a10"?"A10":ownerMode==="a09"?"A09":"A08";
-if(ownerMode==="a10"){
+const universal=params.get('owner')==='old';
+const expected=()=>$('digest').value.trim().toLowerCase();
+const ownerMode=universal?"native":params.get("a10-owner-old")==="1"?"a10":params.get("a09-owner-old")==="1"?"a09":params.get("a08-owner-old")==="1"?"a08":null;
+const ownerLabel=universal?"Native":ownerMode==="a10"?"A10":ownerMode==="a09"?"A09":"A08";
+if(universal){
+  $('digestPanel').hidden=false;
+  const fragment=new URLSearchParams(location.hash.slice(1));
+  if(fragment.has('sha256')){
+    $('digest').value=fragment.get('sha256');
+    $('digest').readOnly=true;
+  }
+  $('digest').addEventListener('input',()=>{
+    resetOwner();
+    $('ack1').checked=$('ack2').checked=false;
+    updateButtons();
+    if(probeIdentity && selected){
+      const err=gate(probeIdentity,selected);
+      status('probeStatus',probeIdentity.text+' · '+flashDescription(probeIdentity)+' · '+(err||'Verifica completata'),err?'warn':'ok');
+    }
+  });
+  $('ownerTitle').textContent="Native · vecchia FM1";
+  $('ownerNote').textContent="Il dispositivo non comunica il JEDEC. Procedi solo sulla stessa unità verificata in precedenza. Non usare sulla FM1 nuova.";
+} else if(ownerMode==="a10"){
   $('ownerTitle').textContent="Collaudo A10 · vecchia FM1";
   $('ownerNote').textContent="Solo per il pacchetto A10 verificato (FM-1_99500) e la stessa vecchia FM1 già collaudata con A09, che ora risponde FM-1_99400. Il JEDEC non è letto ora: conferma soltanto la lettura hardware precedente di questa unità. Non collegare un’altra FM1.";
 } else if(ownerMode==="a09"){
@@ -20,12 +40,18 @@ if(ownerMode==="a10"){
   $('ownerNote').textContent="Solo per il pacchetto A09 verificato (FM-1_99400) e la stessa vecchia FM1 già collaudata con A08, che ora risponde FM-1_99100. Il JEDEC non è letto ora: conferma soltanto la lettura hardware precedente di questa unità. Non collegare un’altra FM1.";
 }
 function ownerEligible(id=probeIdentity,item=selected){
+  if(universal)return !!probePort && ownerNativeEligible(id,item?.meta,item?.hash,expected());
   return !!probePort && (ownerMode==="a10"?ownerA10Eligible(id,item?.meta,item?.hash,true):ownerMode==="a09"?ownerA09Eligible(id,item?.meta,item?.hash,true):ownerA08Eligible(id,item?.meta,item?.hash,ownerMode==="a08"));
 }
 function ownerEvidence(id=probeIdentity,item=selected){
-  return ownerEligible(id,item)?{enabled:true,mode:ownerMode,confirmed:$('ownerAck').checked,priorJedec:0x856014,hash:item.hash}:null;
+  return ownerEligible(id,item)?{enabled:true,mode:ownerMode,expected:expected(),confirmed:$('ownerAck').checked,priorJedec:0x856014,hash:item.hash}:null;
 }
 function gate(id,item){
+  if(universal){
+    if(item.hash!==expected())return 'Controlla lo SHA-256 della build.';
+    if(id?.flash===0x856014 && ownerNativeEligible({...id,flash:0},item.meta,item.hash,expected()))return flashGate(id,item.meta);
+    if(!ownerEligible(id,item))return 'Modalità riservata alla vecchia FM1 Native. Verifica unità e firmware.';
+  }
   const evidence=ownerEvidence(id,item);
   const error=flashGate(id,item.meta,evidence);
   return error && evidence && !evidence.confirmed ? 'Collaudo '+ownerLabel+': conferma la verifica precedente del chip nella sezione 3 – Installa. Nessuna scrittura.' : error;
@@ -47,6 +73,12 @@ function status(id,message,cls=''){
 const pct=x=>$('progressBar').style.width=Math.max(0,Math.min(100,x))+'%';
 const isOta=id=>/^ota-/i.test(id?.model||'');
 function updateButtons(){
+  if(universal){
+    $('digest').disabled=busy;
+    const valid=/^[0-9a-f]{64}$/.test(expected());
+    const match=valid && selected && selected.hash===expected();
+    status('digestStatus',!valid?'Serve lo SHA-256 della build.':!selected?'Seleziona il firmware da verificare.':match?'SHA-256 verificato.':'Impronta diversa. Installazione bloccata.',match?'ok':valid&&selected?'err':'warn');
+  }
   $('probeBtn').disabled=busy;
   $('firmware').disabled=busy;
   $('ack1').disabled=busy||!selected;
@@ -81,7 +113,9 @@ function describeMidi(access){
   const outs=[...access.outputs.values()].filter(x=>x.state!=='disconnected').map(x=>x.name||'?');
   return 'INGRESSI: '+(ins.join(', ')||'nessuno')+' · USCITE: '+(outs.join(', ')||'nessuna');
 }
+let selectionId=0;
 async function inspectLocal(file){
+  const request=++selectionId;
   selected=null;resetOwner();
   $('ack1').checked=$('ack2').checked=false;
   pct(0);
@@ -91,6 +125,7 @@ async function inspectLocal(file){
     const raw=new Uint8Array(await file.arrayBuffer());
     const meta=inspectFwsc(raw,file.name);  // true pinned header + loader checks
     const hash=await sha256hex(raw);
+    if(request!==selectionId)return;
     selected={raw,meta,hash,name:file.name};
     status('fileStatus','File FM-1 riconosciuto: '+file.name+' · '+meta.product,'ok');
     $('manifestData').textContent=
@@ -99,13 +134,14 @@ async function inspectLocal(file){
       'Dimensione: '+meta.size+' byte\n'+
       'SHA-256 calcolato sul file:\n'+hash+
       '\n\nSHA-256 = impronta del file, NON prova di autenticità.\n' +
-      'Nessun confronto con una vecchia versione: P5.8 e successive consentite.';
+      (universal?'Confronto con il riepilogo della build.':'Usa soltanto firmware compatibili con questa unità.');
     log('Selected '+file.name+' product '+meta.product+' SHA-256 '+hash);
     if(probeIdentity){
       const err=gate(probeIdentity,selected);
       status('probeStatus','Identità: '+probeIdentity.text+' · Flash: '+flashDescription(probeIdentity)+(err?' · '+err:''),err?'warn':'ok');
     }
   }catch(e){
+    if(request!==selectionId)return;
     $('manifestData').textContent='';
     status('fileStatus','FILE RIFIUTATO: '+e.message,'err');
     log('Local FWSC validation failed: '+e.message);
@@ -178,10 +214,10 @@ $('flashBtn').addEventListener('click',async()=>{
   if(!selected||busy||!probeIdentity||gate(probeIdentity,selected)||
     !$('ack1').checked||!$('ack2').checked)return;
   const item=selected;
-  const manual=ownerEvidence(probeIdentity,item)?.confirmed===true;
+  const manual=universal || ownerEvidence(probeIdentity,item)?.confirmed===true;
   const suffix=item.hash.slice(0,12);
   if(!confirm('INSTALLAZIONE EXS/MT4\n'+item.name+'\n'+item.meta.product+
-    '\nSHA-256: '+suffix+'…'+(manual?'\nJEDEC 856014: confermato da verifica precedente, non letto ora.':'')+'\n\nHai un backup e sei certo della provenienza del file? NON scollegare il cavo durante la scrittura. Procedere?'))return;
+    '\nSHA-256: '+suffix+'…'+(manual&&!probeIdentity.flash?'\nJEDEC 856014: confermato da verifica precedente, non letto ora.':'')+'\n\nHai un backup e sei certo della provenienza del file? NON scollegare il cavo durante la scrittura. Procedere?'))return;
   busy=true;updateButtons();pct(1);
   try{
     try{wake=await navigator.wakeLock?.request('screen')}catch(e){log('Wake lock: '+e.message)}
@@ -214,7 +250,7 @@ $('flashBtn').addEventListener('click',async()=>{
     wake=null;busy=false;resetOwner();probeIdentity=null;probePort=null;updateButtons();
   }
 });
-status('releaseStatus',ownerMode?'Flasher pronto · Collaudo '+ownerLabel+' · vecchia FM1 (rev. 4)':'Flasher universale EXS/MT4 · Native A10: controllo JEDEC e identità estesa (rev. 4).','ok');
+status('releaseStatus',ownerMode?'Flasher pronto · Collaudo '+ownerLabel+' · vecchia FM1 (rev. 5)':'Flasher universale EXS/MT4 · Native: controllo JEDEC e identità estesa (rev. 5).','ok');
 if(!window.isSecureContext)
   status('probeStatus','Apri questa pagina HTTPS in Chrome Android.','err');
 updateButtons();
