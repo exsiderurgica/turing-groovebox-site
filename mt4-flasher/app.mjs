@@ -3,9 +3,9 @@
 // NO pinned version, external release manifest dependency or hardcoded SHA-256.
 // OTA remains fail-closed on device identity / model / foreign loader mismatch.
 // Uses TTG A0.3 transport, derived from Felucca / SLOOP (GPL-3.0-only).
-import {logicalImage,sha256hex} from '../fm1-test-a03/fm1pkg.js?v=native-5';
-import {Updater,OUR_LOADER,FM1_PORT} from './ota-native.mjs?v=native-5';
-import {inspectFwsc,compatibleDevice,flashGate,flashDescription,ownerA08Eligible,ownerA09Eligible,ownerA10Eligible,ownerNativeEligible} from './fwsc-check.mjs?v=native-5';
+import {logicalImage,sha256hex} from '../fm1-test-a03/fm1pkg.js?v=native-6';
+import {Updater,OUR_LOADER,FM1_PORT} from './ota-native.mjs?v=native-6';
+import {inspectFwsc,compatibleDevice,flashGate,flashDescription,ownerA08Eligible,ownerA09Eligible,ownerA10Eligible,ownerNativeEligible} from './fwsc-check.mjs?v=native-6';
 
 const $=id=>document.getElementById(id);
 let selected=null, busy=false, midiAccess=null, probeIdentity=null, probePort=null, wake=null;
@@ -250,7 +250,7 @@ $('flashBtn').addEventListener('click',async()=>{
     wake=null;busy=false;resetOwner();probeIdentity=null;probePort=null;updateButtons();
   }
 });
-status('releaseStatus',ownerMode?'Flasher pronto · Collaudo '+ownerLabel+' · vecchia FM1 (rev. 5)':'Flasher universale EXS/MT4 · Native: controllo JEDEC e identità estesa (rev. 5).','ok');
+status('releaseStatus',ownerMode?'Flasher pronto · Collaudo '+ownerLabel+' · vecchia FM1 (rev. 5.1)':'Flasher universale EXS/MT4 · Native: controllo JEDEC e identità estesa (rev. 5.1).','ok');
 if(!window.isSecureContext)
   status('probeStatus','Apri questa pagina HTTPS in Chrome Android.','err');
 updateButtons();

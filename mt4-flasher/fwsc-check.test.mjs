@@ -99,7 +99,7 @@ test('browser entry module starts and fails closed before probe, including owner
     globalThis.window={isSecureContext:true};
     try {
       await import('./app.mjs?v=init-smoke-'+owner);
-      assert.match(get('releaseStatus').textContent,owner?new RegExp('Collaudo '+owner.toUpperCase()+'.*rev. 4'):/Flasher universale.*rev. 4/);
+      assert.match(get('releaseStatus').textContent,owner?new RegExp('Collaudo '+owner.toUpperCase()+'.*rev. 5'):/Flasher universale.*rev. 5/);
       assert.equal(get('probeBtn').disabled,false);
       assert.equal(get('firmware').disabled,false);
       assert.equal(get('flashBtn').disabled,true);
@@ -140,4 +140,24 @@ test('A10 owner exception is exact and fail-closed',async()=>{
  assert.match(flashGate(id,{...cand,product:'FM-1_99400'},owner),/JEDEC/);
  assert.match(flashGate(id,{...cand,size:cand.size+1},owner),/JEDEC/);
  assert.equal(flashGate({...id,flash:0x856014},cand),'');
+});
+
+test('universal owner mode: Native to exact R19 rollback only, fail-closed otherwise',async()=>{
+ const {flashGate,ownerNativeEligible,R19_OWNER_SHA}=await import('./fwsc-check.mjs');
+ const id={model:'FM-1',text:'FM-1_99900',flash:0};
+ const cand={model:'FM-1',product:'FM-1_932',size:610201};
+ const owner={enabled:true,mode:'native',confirmed:true,priorJedec:0x856014,hash:R19_OWNER_SHA,expected:R19_OWNER_SHA};
+ assert.equal(ownerNativeEligible(id,cand,R19_OWNER_SHA,R19_OWNER_SHA),true);
+ assert.equal(flashGate(id,cand,owner),'');
+ assert.match(flashGate(id,cand),/JEDEC/);
+ const other='a'.repeat(64);
+ for(const o of [{...owner,confirmed:false},{...owner,enabled:false},{...owner,priorJedec:0xB36014},
+   {...owner,expected:other},{...owner,hash:other,expected:other}])assert.match(flashGate(id,cand,o),/JEDEC/);
+ assert.match(flashGate(id,{...cand,product:'FM-1_931'},owner),/JEDEC/);
+ assert.match(flashGate(id,{...cand,size:610202},owner),/JEDEC/);
+ assert.match(flashGate({...id,flash:1},cand,owner),/sconosciuto/);
+ for(const bad of [{...id,flash:0xB36014},{...id,text:'FM-1_931'},{...id,model:'FM-2',text:'FM-2_99900'}])
+   assert.equal(ownerNativeEligible(bad,cand,R19_OWNER_SHA,R19_OWNER_SHA),false);
+ // Native to Native is unchanged.
+ assert.equal(ownerNativeEligible(id,{model:'FM-1',product:'FM-1_99500',size:616895},other,other),true);
 });

@@ -45,3 +45,7 @@ I vecchi percorsi `mt4-flasher-v030-p5*` sono storici e potrebbero rifiutare nuo
 ### Collaudo supervisionato A08 della vecchia FM1
 
 La modalità esplicita `?a08-owner-old=1` permette di confermare una lettura JEDEC precedente, ma solo per FM-1_931 senza JEDEC trasmesso e per il file A08 esatto FM-1_99100 con hash verificato. L'utente deve confermare la stessa unità fisica con 0x856014, 1 MiB, backup e ripristino. Nessuna conferma generica per altri chip/versioni, nessuna finzione di lettura corrente. La conferma si azzera se cambia il collegamento, il file o si ripete la diagnosi. Non forzare un chip sconosciuto.
+
+### Ritorno da Native a R19 (vecchia FM1)
+
+`?owner=old#sha256=<impronta>` accetta, oltre ai pacchetti Native, solo il file originale P7732 R19 ROM909 (`FM-1_932`, 610201 byte, hash fissato in `R19_OWNER_SHA`). Serve sempre la conferma manuale della stessa unità con JEDEC 0x856014 verificato in precedenza. Il firmware è privato e non va pubblicato nel sito.

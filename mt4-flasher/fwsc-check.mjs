@@ -68,11 +68,14 @@ export function ownerA10Eligible(identity,candidate,hash,ownerMode){
     (identity.flash||0)===0 && candidate?.product==="FM-1_99500" &&
     candidate?.size===616895 && hash===A10_OWNER_SHA;
 }
+// Rollback from Native to the original Felucca P7732 R19 ROM909: this exact image only.
+export const R19_OWNER_SHA="25ffe21c87a12bb34664d992c11171e32561577faa656dc3117173bf2b2ded3c";
+const isR19=(meta,hash)=>meta?.product==="FM-1_932" && meta.size===610201 && hash===R19_OWNER_SHA;
 // Owner supplies the digest from the trusted build receipt, never from the file picker.
 export function ownerNativeEligible(id,meta,hash,expected){
   const native = s => typeof s==="string" && s.length>8 && FM1_PRODUCT.test(s);
   return id?.model==="FM-1" && id.flash===0 && native(id.text) &&
-    meta?.model==="FM-1" && native(meta.product) &&
+    meta?.model==="FM-1" && (native(meta.product) || isR19(meta,hash)) &&
     Number.isInteger(meta.size) && meta.size>=MIN_BYTES && meta.size<=1048576 &&
     typeof hash==="string" && /^[a-f0-9]{64}$/.test(hash) && hash===expected;
 }
